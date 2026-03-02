@@ -1,0 +1,1892 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1d7a52">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ОДД">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>ОДД - Статусы квартир</title>
+  <style>
+    :root {
+      --bg-top: #f6fbf8;
+      --bg-bottom: #e7eef7;
+      --surface: #ffffff;
+      --surface-soft: #f3f7fb;
+      --text-main: #202427;
+      --text-muted: #64727f;
+      --line: #d9e1ea;
+      --accent: #146a45;
+      --accent-soft: #d6f2e5;
+      --danger: #b90000;
+      --danger-soft: #ffe1e1;
+      --info: #0058ad;
+      --info-soft: #dceeff;
+      --neutral: #3d4248;
+      --neutral-soft: #e8ecf0;
+      --shadow: 0 12px 28px rgba(24, 43, 62, 0.12);
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Noto Sans", "Arial", sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(20, 106, 69, 0.12), transparent 28%),
+        radial-gradient(circle at 100% 100%, rgba(0, 88, 173, 0.12), transparent 32%),
+        linear-gradient(145deg, var(--bg-top), var(--bg-bottom));
+      display: flex;
+      justify-content: center;
+      padding: 18px 18px max(18px, env(safe-area-inset-bottom));
+    }
+
+    .app {
+      width: min(1100px, 100%);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(12px);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      animation: fade-in 360ms ease;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: center;
+      padding: 22px 22px 14px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff, #f8fbff 60%, #f3f8ff);
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(140deg, #1d7a52, #4aa071);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      flex: 0 0 auto;
+      box-shadow: 0 7px 16px rgba(20, 106, 69, 0.3);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 30px);
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-sub {
+      margin: 6px 0 0;
+      color: var(--text-muted);
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 430px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .stat {
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+      padding: 18px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      padding: 16px;
+    }
+
+    .panel-title {
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+    }
+
+    .form {
+      display: grid;
+      gap: 10px;
+    }
+
+    .side-sep {
+      margin: 14px 0 0;
+      padding-top: 14px;
+      border-top: 1px dashed #ccdae9;
+    }
+
+    .side-subtitle {
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+    }
+
+    .sync-details {
+      overflow: hidden;
+    }
+
+    .sync-details > summary {
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+      margin: 0;
+    }
+
+    .sync-details > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .sync-details > summary::after {
+      content: "";
+      margin-left: auto;
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid #61707f;
+      border-bottom: 2px solid #61707f;
+      transform: rotate(45deg);
+      transition: transform 160ms ease;
+      display: inline-block;
+    }
+
+    .sync-details[open] > summary::after {
+      transform: rotate(225deg);
+      margin-top: 4px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #2d3944;
+      font-size: 13px;
+      user-select: none;
+    }
+
+    .check-row input {
+      width: 16px;
+      height: 16px;
+      min-height: 0;
+      margin: 0;
+      accent-color: #1d7a52;
+      border: none;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .sync-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-soft {
+      border: 1px solid #c9d8e7;
+      border-radius: 12px;
+      padding: 11px 12px;
+      min-height: 44px;
+      cursor: pointer;
+      color: #273747;
+      font-weight: 600;
+      background: #f6faff;
+      transition: transform 140ms ease, background 160ms ease;
+    }
+
+    .btn-soft:hover {
+      background: #edf5ff;
+      transform: translateY(-1px);
+    }
+
+    .btn-soft:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary[disabled],
+    .btn-soft[disabled] {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .sync-status {
+      margin: 0;
+      border: 1px solid #d4e0ec;
+      background: #f8fbff;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #516170;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+    }
+
+    .sync-status[data-tone="ok"] {
+      border-color: #c5e8d9;
+      background: #effaf4;
+      color: #136142;
+    }
+
+    .sync-status[data-tone="error"] {
+      border-color: #f0caca;
+      background: #fff3f3;
+      color: #8f1e1e;
+    }
+
+    .sync-note {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field span {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    input,
+    textarea,
+    select,
+    button {
+      font: inherit;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      min-height: 44px;
+      font-size: 16px;
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: rgba(0, 88, 173, 0.45);
+      box-shadow: 0 0 0 4px rgba(0, 88, 173, 0.1);
+    }
+
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    .btn-primary {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      min-height: 44px;
+      cursor: pointer;
+      color: #fff;
+      font-weight: 600;
+      background: linear-gradient(140deg, #1d7a52, #0d6240);
+      transition: transform 140ms ease, filter 180ms ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .list-panel {
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .analysis-panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, #fbfdff, #f4f9ff);
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .analysis-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .analysis-title {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .analysis-sub {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px;
+    }
+
+    .analysis-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 9px;
+      background: #fff;
+      display: grid;
+      gap: 6px;
+    }
+
+    .analysis-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .analysis-label {
+      font-size: 13px;
+      color: #2a333b;
+    }
+
+    .analysis-value {
+      font-size: 18px;
+      line-height: 1;
+      font-weight: 700;
+      color: #1f2d3a;
+    }
+
+    .analysis-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #ebf1f7;
+      overflow: hidden;
+    }
+
+    .analysis-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 999px;
+      transition: width 260ms ease;
+    }
+
+    .analysis-item .analysis-percent {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .analysis-item.tone-loyal .analysis-fill {
+      background: #1d7a52;
+    }
+
+    .analysis-item.tone-aggressive .analysis-fill {
+      background: #b90000;
+    }
+
+    .analysis-item.tone-no-open .analysis-fill {
+      background: #1f7fd3;
+    }
+
+    .analysis-item.tone-no-reg .analysis-fill {
+      background: #4a4e53;
+    }
+
+    .analysis-item.tone-none .analysis-fill {
+      background: #95a7ba;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 180px;
+      gap: 10px;
+    }
+
+    .cards-wrap {
+      display: grid;
+      gap: 12px;
+    }
+
+    .uik-group {
+      border: 1px solid #cfe0f2;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      background: linear-gradient(180deg, #f5faff, #eef5ff);
+      animation: rise 260ms ease;
+    }
+
+    .uik-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      list-style: none;
+      font-weight: 700;
+      color: #1f2f3f;
+    }
+
+    .uik-head::-webkit-details-marker {
+      display: none;
+    }
+
+    .uik-group[open] .uik-head {
+      border-bottom: 1px solid #d3e2f0;
+      background: linear-gradient(180deg, #f7fbff, #edf5ff);
+    }
+
+    .uik-head::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-right: 2px solid #55697d;
+      border-bottom: 2px solid #55697d;
+      transform: rotate(45deg);
+      transition: transform 170ms ease;
+      flex: 0 0 auto;
+      margin-right: 2px;
+    }
+
+    .uik-group[open] .uik-head::after {
+      transform: rotate(225deg);
+      margin-top: 4px;
+    }
+
+    .uik-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-right: 8px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .uik-badge {
+      border: 1px solid #b8cee7;
+      border-radius: 999px;
+      padding: 4px 10px;
+      background: #fff;
+      color: #244564;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .uik-body {
+      padding: 10px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .address-group {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      background: #fff;
+      animation: rise 280ms ease;
+    }
+
+    .group-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #f9fbfe, #f4f8fc);
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .group-head::-webkit-details-marker {
+      display: none;
+    }
+
+    .address-group[open] .group-head {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .group-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .group-head::after {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-right: 2px solid #60707f;
+      border-bottom: 2px solid #60707f;
+      transform: rotate(45deg);
+      transition: transform 170ms ease;
+      margin-right: 2px;
+      flex: 0 0 auto;
+    }
+
+    .address-group[open] .group-head::after {
+      transform: rotate(225deg);
+      margin-top: 4px;
+    }
+
+    .group-count {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    .apartments {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 10px;
+      padding: 10px;
+    }
+
+    .apt {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      background: linear-gradient(160deg, #ffffff, #f8fbff);
+      display: grid;
+      gap: 10px;
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .apt:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(31, 53, 79, 0.1);
+    }
+
+    .apt-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .apt-title {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.01em;
+    }
+
+    .icon-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: #495663;
+      transition: background 150ms ease, color 150ms ease, transform 140ms ease;
+    }
+
+    .icon-btn:hover {
+      background: #f2f7ff;
+      color: #243443;
+      transform: translateY(-1px);
+    }
+
+    .status-current {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      width: fit-content;
+      min-height: 40px;
+      transition: transform 140ms ease, box-shadow 150ms ease;
+    }
+
+    .status-current.flash {
+      animation: pulse 380ms ease;
+    }
+
+    .status-none {
+      background: #f0f3f7;
+      color: #56606a;
+      border: 1px dashed #ccd5df;
+    }
+
+    .status-loyal {
+      background: var(--accent);
+      color: #ecfff7;
+      box-shadow: 0 6px 14px rgba(20, 106, 69, 0.26);
+    }
+
+    .status-aggressive {
+      background: var(--danger);
+      color: #fff1f1;
+      box-shadow: 0 6px 14px rgba(185, 0, 0, 0.28);
+    }
+
+    .status-no-open {
+      background: #bfddf4;
+      color: #004f9c;
+      box-shadow: 0 6px 14px rgba(0, 88, 173, 0.18);
+    }
+
+    .status-no-reg {
+      background: #4a4e53;
+      color: #f2f3f5;
+      box-shadow: 0 6px 14px rgba(61, 66, 72, 0.24);
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .status-btn {
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 8px 10px;
+      min-height: 40px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 120ms ease, filter 140ms ease, border-color 140ms ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-btn:hover {
+      transform: translateY(-1px);
+      filter: saturate(1.05);
+    }
+
+    .status-btn.active {
+      border-color: rgba(0, 0, 0, 0.26);
+    }
+
+    .btn-loyal {
+      background: var(--accent-soft);
+      color: #0f613d;
+    }
+
+    .btn-aggressive {
+      background: var(--danger-soft);
+      color: #970404;
+    }
+
+    .btn-no-open {
+      background: var(--info-soft);
+      color: #0d4f90;
+    }
+
+    .btn-no-reg {
+      background: var(--neutral-soft);
+      color: #3b4046;
+    }
+
+    .meta {
+      color: var(--text-muted);
+      font-size: 12px;
+      margin: 0;
+    }
+
+    .note {
+      margin: 0;
+      color: #2d3943;
+      font-size: 13px;
+      line-height: 1.4;
+      background: #f5f8fc;
+      border: 1px solid #e5ebf3;
+      padding: 8px 9px;
+      border-radius: 9px;
+      word-break: break-word;
+    }
+
+    .empty {
+      border: 1px dashed #bfccd8;
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      text-align: center;
+      color: var(--text-muted);
+      background: #f9fbff;
+    }
+
+    .nojs-warning {
+      margin: 0 18px;
+      border: 1px solid #f0caca;
+      background: #fff3f3;
+      color: #8f1e1e;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 900px) {
+      .content {
+        grid-template-columns: 1fr;
+      }
+
+      .content > .list-panel {
+        order: 1;
+      }
+
+      .content > aside.panel {
+        order: 2;
+      }
+
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .sync-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .top {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .stats {
+        width: 100%;
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 0 0 max(0px, env(safe-area-inset-bottom));
+      }
+
+      .app {
+        border-radius: 0;
+        min-height: 100vh;
+      }
+
+      .top {
+        padding: 16px;
+      }
+
+      .content {
+        padding: 12px;
+        gap: 12px;
+      }
+
+      .apartments {
+        grid-template-columns: 1fr;
+      }
+
+      .brand-sub {
+        white-space: normal;
+        max-width: none;
+      }
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fade-in {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+      }
+      35% {
+        transform: scale(1.04);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M3 21h18M5 21V6.2C5 5.54 5.54 5 6.2 5H10v16M10 9h4M10 13h4M10 17h4M14 21V3.2c0-.66.54-1.2 1.2-1.2H18c.66 0 1.2.54 1.2 1.2V21" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">ОДД</h1>
+          <p class="brand-sub">Отслеживание и отметка статусов квартир</p>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <path d="M4 11.5L9 16.5L20 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Всего: <strong id="total-count">1804</strong>
+        </div>
+        <div class="stat">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            <path d="M3 12h18M12 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Адресов: <strong id="address-count">4</strong>
+        </div>
+      </div>
+    </header>
+    <noscript>
+      <div class="nojs-warning">
+        В этом режиме JavaScript выключен, поэтому список квартир не работает. Откройте файл в Safari/Chrome как веб-страницу по HTTPS-ссылке (не в превью Telegram/Файлов).
+      </div>
+    </noscript>
+
+    <section class="content">
+      <aside class="panel">
+        <h2 class="panel-title">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Новая отметка
+        </h2>
+        <form id="entry-form" class="form">
+          <label class="field">
+            <span>Адрес</span>
+            <input id="address-input" type="text" placeholder="ул. Ленина, 12" required>
+          </label>
+          <label class="field">
+            <span>Квартира</span>
+            <input id="apt-input" type="text" placeholder="Кв. 45" inputmode="numeric" required>
+          </label>
+          <label class="field">
+            <span>Комментарий (опционально)</span>
+            <textarea id="note-input" placeholder="Детали разговора, время визита и т.д."></textarea>
+          </label>
+          <button type="submit" class="btn-primary">Добавить квартиру</button>
+        </form>
+        <details class="side-sep sync-details">
+          <summary class="side-subtitle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M16 7h2a3 3 0 1 1 0 6h-2M8 17H6a3 3 0 1 1 0-6h2M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Синхронизация
+          </summary>
+          <div class="form">
+            <label class="field">
+              <span>Gist ID</span>
+              <input id="sync-gist-id" type="text" placeholder="например: a1b2c3d4...">
+            </label>
+            <label class="field">
+              <span>GitHub Token (scope: gist)</span>
+              <input id="sync-token" type="password" placeholder="ghp_...">
+            </label>
+            <label class="field">
+              <span>Файл в Gist</span>
+              <input id="sync-file-name" type="text" value="odd-sync.json">
+            </label>
+            <label class="check-row">
+              <input id="sync-auto" type="checkbox">
+              Автосинхронизация каждые 30 секунд
+            </label>
+            <div class="sync-actions">
+              <button id="sync-save-btn" type="button" class="btn-soft">Сохранить</button>
+              <button id="sync-now-btn" type="button" class="btn-primary">Синхронизировать</button>
+            </div>
+            <p id="sync-status" class="sync-status"></p>
+            <p class="sync-note">На всех устройствах укажите одинаковые Gist ID/Token. Данные объединяются по адресу и квартире, приоритет у более свежей записи.</p>
+          </div>
+        </details>
+      </aside>
+
+      <section class="panel list-panel">
+        <h2 class="panel-title">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+            <path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Список
+        </h2>
+        <section class="analysis-panel">
+          <div class="analysis-head">
+            <h3 class="analysis-title">Анализ статусов</h3>
+            <p id="analysis-summary" class="analysis-sub"></p>
+          </div>
+          <div id="analysis-grid" class="analysis-grid"></div>
+        </section>
+        <div class="filters">
+          <input id="search-input" type="text" placeholder="Поиск по адресу/квартире...">
+          <select id="status-filter">
+            <option value="all">Все статусы</option>
+            <option value="loyal">Лояльный</option>
+            <option value="aggressive">Агрессивный</option>
+            <option value="no-open">Не открыл</option>
+            <option value="no-reg">Без прописки</option>
+            <option value="none">Без статуса</option>
+          </select>
+        </div>
+        <div id="cards-wrap" class="cards-wrap"></div>
+      </section>
+    </section>
+  </main>
+
+  <template id="apt-template">
+    <article class="apt">
+      <div class="apt-head">
+        <h3 class="apt-title"></h3>
+        <div class="icon-actions">
+          <button class="icon-btn js-edit" title="Редактировать" aria-label="Редактировать">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M4 20h4l10.6-10.6a1.4 1.4 0 0 0 0-2L16.6 5.4a1.4 1.4 0 0 0-2 0L4 16v4Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button class="icon-btn js-delete" title="Удалить" aria-label="Удалить">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+              <path d="M4 7h16M9 7V4h6v3M8 7l1 13h6l1-13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="status-current"></div>
+      <div class="status-grid"></div>
+      <p class="meta"></p>
+      <p class="note hidden"></p>
+    </article>
+  </template>
+
+  <script>
+    const STORAGE_KEY = "odd_records_v1";
+    const SYNC_CONFIG_KEY = "odd_sync_config_v1";
+    const SYNC_INTERVAL_MS = 30000;
+    const SYNC_DEBOUNCE_MS = 1200;
+    const volatileStorage = {};
+    const UIK_RULES = [
+      { contains: "привокзальная", uik: "202" }
+    ];
+    const BASE_HOUSES = [
+      { address: "привокзальная 3к1", apartments: 482 },
+      { address: "привокзальная 3к2", apartments: 513 },
+      { address: "привокзальная 3к3", apartments: 545 },
+      { address: "привокзальная 3к4", apartments: 264 }
+    ];
+    const statuses = {
+      none: { label: "Без статуса", className: "status-none" },
+      loyal: { label: "Лояльный", className: "status-loyal" },
+      aggressive: { label: "Агрессивный", className: "status-aggressive" },
+      "no-open": { label: "Не открыл", className: "status-no-open" },
+      "no-reg": { label: "Без прописки", className: "status-no-reg" }
+    };
+    const statusButtons = [
+      { id: "loyal", label: "Лояльный", className: "btn-loyal" },
+      { id: "aggressive", label: "Агрессивный", className: "btn-aggressive" },
+      { id: "no-open", label: "Не открыл", className: "btn-no-open" },
+      { id: "no-reg", label: "Без прописки", className: "btn-no-reg" }
+    ];
+    const analysisStatuses = [
+      { id: "loyal", label: "Лояльный", toneClass: "tone-loyal" },
+      { id: "aggressive", label: "Агрессивный", toneClass: "tone-aggressive" },
+      { id: "no-open", label: "Не открыл", toneClass: "tone-no-open" },
+      { id: "no-reg", label: "Без прописки", toneClass: "tone-no-reg" },
+      { id: "none", label: "Без статуса", toneClass: "tone-none" }
+    ];
+
+    const refs = {
+      form: document.getElementById("entry-form"),
+      address: document.getElementById("address-input"),
+      apt: document.getElementById("apt-input"),
+      note: document.getElementById("note-input"),
+      search: document.getElementById("search-input"),
+      filter: document.getElementById("status-filter"),
+      cardsWrap: document.getElementById("cards-wrap"),
+      template: document.getElementById("apt-template"),
+      totalCount: document.getElementById("total-count"),
+      addressCount: document.getElementById("address-count"),
+      analysisSummary: document.getElementById("analysis-summary"),
+      analysisGrid: document.getElementById("analysis-grid"),
+      syncGistId: document.getElementById("sync-gist-id"),
+      syncToken: document.getElementById("sync-token"),
+      syncFileName: document.getElementById("sync-file-name"),
+      syncAuto: document.getElementById("sync-auto"),
+      syncSaveBtn: document.getElementById("sync-save-btn"),
+      syncNowBtn: document.getElementById("sync-now-btn"),
+      syncStatus: document.getElementById("sync-status")
+    };
+
+    let records = loadRecords();
+    const baseSync = ensureBaseHousingData();
+    if (baseSync.added > 0) {
+      saveRecords(false);
+    }
+    const syncState = {
+      timerId: null,
+      busy: false,
+      pendingTimerId: null,
+      needsResync: false
+    };
+    let openUiks = new Set();
+    let openAddresses = new Set();
+    let addressRowsIndex = new Map();
+    let pendingFlashId = null;
+
+    refs.form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const address = refs.address.value.trim();
+      const apartment = refs.apt.value.trim();
+      const note = refs.note.value.trim();
+      if (!address || !apartment) return;
+
+      records.unshift({
+        id: makeId(),
+        address,
+        apartment,
+        note,
+        status: "none",
+        updatedAt: Date.now()
+      });
+      saveRecords();
+      refs.form.reset();
+      render();
+    });
+
+    refs.search.addEventListener("input", render);
+    refs.filter.addEventListener("change", render);
+    refs.syncSaveBtn.addEventListener("click", saveSyncSettings);
+    refs.syncNowBtn.addEventListener("click", () => {
+      syncNow();
+    });
+    window.addEventListener("online", () => {
+      if (hasSyncCredentials(getSyncConfigFromUI())) {
+        syncNow({ silent: true });
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && hasSyncCredentials(getSyncConfigFromUI())) {
+        syncNow({ silent: true });
+      }
+    });
+
+    refs.cardsWrap.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+
+      const recordId = button.dataset.recordId;
+      if (!recordId) return;
+
+      if (button.classList.contains("js-delete")) {
+        removeRecord(recordId);
+        return;
+      }
+
+      if (button.classList.contains("js-edit")) {
+        editRecord(recordId);
+        return;
+      }
+
+      const nextStatus = button.dataset.status;
+      if (nextStatus) {
+        setStatus(recordId, nextStatus);
+      }
+    });
+
+    const initialSyncConfig = loadSyncConfig();
+    applySyncConfigToUI(initialSyncConfig);
+    configureAutoSync(initialSyncConfig);
+    setSyncStatus("Локальный режим. Заполните Gist ID и Token для синхронизации.");
+    initPwaSupport();
+    render();
+    if (hasSyncCredentials(initialSyncConfig)) {
+      syncNow({ silent: true });
+    }
+
+    function loadRecords() {
+      try {
+        const parsed = JSON.parse(readPersistedValue(STORAGE_KEY) || "null");
+        if (!Array.isArray(parsed)) return [];
+        return sanitizeRecords(parsed);
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords(triggerSync = true) {
+      writePersistedValue(STORAGE_KEY, JSON.stringify(records));
+      if (triggerSync) {
+        scheduleBackgroundSync();
+      }
+    }
+
+    function ensureBaseHousingData() {
+      const existingKeys = new Set(records.map((row) => makeRecordKey(row.address, row.apartment)));
+      let added = 0;
+      const timestamp = Date.now();
+
+      BASE_HOUSES.forEach((house) => {
+        for (let index = 1; index <= house.apartments; index += 1) {
+          const apartment = `Кв. ${index}`;
+          const key = makeRecordKey(house.address, apartment);
+          if (existingKeys.has(key)) continue;
+
+          records.push({
+            id: `base_${normalizeAddress(house.address).replace(/\s+/g, "_")}_${index}`,
+            address: house.address,
+            apartment,
+            note: "",
+            status: "none",
+            updatedAt: timestamp
+          });
+          existingKeys.add(key);
+          added += 1;
+        }
+      });
+
+      return { added };
+    }
+
+    function makeRecordKey(address, apartment) {
+      return `${normalizeAddress(address)}|${normalizeApartment(apartment)}`;
+    }
+
+    function sanitizeRecord(item) {
+      if (!item || !item.address || !item.apartment) return null;
+      const address = String(item.address).trim();
+      const apartment = String(item.apartment).trim();
+      if (!address || !apartment) return null;
+      return {
+        id: item.id ? String(item.id) : makeId(),
+        address,
+        apartment,
+        note: typeof item.note === "string" ? item.note : "",
+        status: statuses[item.status] ? item.status : "none",
+        updatedAt: Number(item.updatedAt) || Date.now()
+      };
+    }
+
+    function sanitizeRecords(rows) {
+      if (!Array.isArray(rows)) return [];
+      return rows.map((row) => sanitizeRecord(row)).filter(Boolean);
+    }
+
+    function normalizeAddress(value) {
+      return value.trim().replace(/\s+/g, " ").toLowerCase();
+    }
+
+    function normalizeApartment(value) {
+      const source = value.trim().toLowerCase();
+      const numeric = source.replace(/\D/g, "");
+      if (numeric) return `num:${numeric}`;
+      return `txt:${source.replace(/\s+/g, " ")}`;
+    }
+
+    function makeId() {
+      return `${Date.now()}_${Math.random().toString(16).slice(2, 9)}`;
+    }
+
+    function removeRecord(id) {
+      records = records.filter((item) => item.id !== id);
+      saveRecords();
+      render();
+    }
+
+    function editRecord(id) {
+      const row = records.find((item) => item.id === id);
+      if (!row) return;
+
+      const address = prompt("Адрес:", row.address);
+      if (address === null) return;
+      const apartment = prompt("Квартира:", row.apartment);
+      if (apartment === null) return;
+      const note = prompt("Комментарий:", row.note || "");
+      if (note === null) return;
+
+      row.address = address.trim() || row.address;
+      row.apartment = apartment.trim() || row.apartment;
+      row.note = note.trim();
+      row.updatedAt = Date.now();
+      saveRecords();
+      render();
+    }
+
+    function setStatus(id, statusId) {
+      const row = records.find((item) => item.id === id);
+      if (!row || !statuses[statusId]) return;
+      const nextStatus = row.status === statusId ? "none" : statusId;
+      if (row.status === nextStatus) return;
+      row.status = nextStatus;
+      row.updatedAt = Date.now();
+      pendingFlashId = id;
+      saveRecords();
+      render();
+    }
+
+    function getFilteredRecords() {
+      const query = refs.search.value.trim().toLowerCase();
+      const statusFilter = refs.filter.value;
+      return records.filter((row) => {
+        const found = `${row.address} ${row.apartment}`.toLowerCase().includes(query);
+        const statusOk = statusFilter === "all" ? true : row.status === statusFilter;
+        return found && statusOk;
+      });
+    }
+
+    function groupByAddress(rows) {
+      const groups = new Map();
+      rows.forEach((row) => {
+        if (!groups.has(row.address)) groups.set(row.address, []);
+        groups.get(row.address).push(row);
+      });
+
+      for (const [, groupRows] of groups) {
+        groupRows.sort((a, b) => {
+          const numA = parseInt(a.apartment.replace(/\D/g, ""), 10);
+          const numB = parseInt(b.apartment.replace(/\D/g, ""), 10);
+          if (!Number.isNaN(numA) && !Number.isNaN(numB)) return numA - numB;
+          return a.apartment.localeCompare(b.apartment, "ru");
+        });
+      }
+
+      return [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0], "ru"));
+    }
+
+    function getUikByAddress(address) {
+      const normalized = normalizeAddress(address);
+      const match = UIK_RULES.find((rule) => normalized.includes(rule.contains));
+      return match ? match.uik : "Без УИК";
+    }
+
+    function groupByUik(rows) {
+      const grouped = new Map();
+      rows.forEach((row) => {
+        const uik = getUikByAddress(row.address);
+        if (!grouped.has(uik)) grouped.set(uik, []);
+        grouped.get(uik).push(row);
+      });
+
+      return [...grouped.entries()]
+        .sort(([uikA], [uikB]) => sortUikKeys(uikA, uikB))
+        .map(([uik, uikRows]) => {
+          const addresses = groupByAddress(uikRows);
+          return {
+            uik,
+            addresses,
+            totalApartments: uikRows.length
+          };
+        });
+    }
+
+    function sortUikKeys(a, b) {
+      const aNumeric = /^\d+$/.test(a);
+      const bNumeric = /^\d+$/.test(b);
+      if (aNumeric && bNumeric) return Number(a) - Number(b);
+      if (aNumeric) return -1;
+      if (bNumeric) return 1;
+      return a.localeCompare(b, "ru");
+    }
+
+    function formatUikLabel(uik) {
+      return /^\d+$/.test(uik) ? `УИК ${uik}` : uik;
+    }
+
+    function getDefaultSyncConfig() {
+      return {
+        gistId: "",
+        token: "",
+        fileName: "odd-sync.json",
+        auto: true
+      };
+    }
+
+    function normalizeSyncConfig(input) {
+      const defaults = getDefaultSyncConfig();
+      const source = input && typeof input === "object" ? input : {};
+      return {
+        gistId: typeof source.gistId === "string" ? source.gistId.trim() : defaults.gistId,
+        token: typeof source.token === "string" ? source.token.trim() : defaults.token,
+        fileName: typeof source.fileName === "string" && source.fileName.trim() ? source.fileName.trim() : defaults.fileName,
+        auto: Boolean(source.auto)
+      };
+    }
+
+    function loadSyncConfig() {
+      try {
+        const raw = JSON.parse(readPersistedValue(SYNC_CONFIG_KEY) || "null");
+        return normalizeSyncConfig(raw || {});
+      } catch {
+        return getDefaultSyncConfig();
+      }
+    }
+
+    function getSyncConfigFromUI() {
+      return normalizeSyncConfig({
+        gistId: refs.syncGistId.value,
+        token: refs.syncToken.value,
+        fileName: refs.syncFileName.value,
+        auto: refs.syncAuto.checked
+      });
+    }
+
+    function applySyncConfigToUI(config) {
+      refs.syncGistId.value = config.gistId;
+      refs.syncToken.value = config.token;
+      refs.syncFileName.value = config.fileName;
+      refs.syncAuto.checked = config.auto;
+    }
+
+    function saveSyncConfig(config) {
+      writePersistedValue(SYNC_CONFIG_KEY, JSON.stringify(config));
+    }
+
+    function initPwaSupport() {
+      if (!("serviceWorker" in navigator)) return;
+      const isLocalhost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      if (location.protocol !== "https:" && !isLocalhost) return;
+      navigator.serviceWorker.register("./sw.js").catch(() => {
+      });
+    }
+
+    function readPersistedValue(key) {
+      try {
+        const value = localStorage.getItem(key);
+        if (value !== null) {
+          volatileStorage[key] = value;
+          return value;
+        }
+      } catch {
+      }
+      if (Object.prototype.hasOwnProperty.call(volatileStorage, key)) {
+        return volatileStorage[key];
+      }
+      return null;
+    }
+
+    function writePersistedValue(key, value) {
+      volatileStorage[key] = value;
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function hasSyncCredentials(config) {
+      return Boolean(config.gistId && config.token && config.fileName);
+    }
+
+    function setSyncStatus(message, tone = "neutral") {
+      refs.syncStatus.dataset.tone = tone;
+      refs.syncStatus.textContent = message;
+    }
+
+    function scheduleBackgroundSync(delayMs = SYNC_DEBOUNCE_MS) {
+      if (location.protocol === "file:") return;
+      const config = getSyncConfigFromUI();
+      if (!hasSyncCredentials(config)) return;
+
+      if (syncState.pendingTimerId) {
+        clearTimeout(syncState.pendingTimerId);
+      }
+      syncState.pendingTimerId = setTimeout(() => {
+        syncState.pendingTimerId = null;
+        syncNow({ silent: true });
+      }, delayMs);
+    }
+
+    function configureAutoSync(config) {
+      if (syncState.timerId) {
+        clearInterval(syncState.timerId);
+        syncState.timerId = null;
+      }
+
+      if (!config.auto || !hasSyncCredentials(config)) {
+        return;
+      }
+
+      syncState.timerId = setInterval(() => {
+        syncNow({ silent: true });
+      }, SYNC_INTERVAL_MS);
+    }
+
+    function saveSyncSettings() {
+      const config = getSyncConfigFromUI();
+      saveSyncConfig(config);
+      configureAutoSync(config);
+      if (hasSyncCredentials(config)) {
+        setSyncStatus("Настройки сохранены. Синхронизация запущена.", "ok");
+        syncNow({ silent: true });
+      } else {
+        setSyncStatus("Настройки сохранены. Для синхронизации заполните Gist ID и Token.");
+      }
+    }
+
+    async function syncNow({ silent = false } = {}) {
+      if (syncState.busy) {
+        syncState.needsResync = true;
+        return;
+      }
+      if (location.protocol === "file:") {
+        setSyncStatus("На телефоне для синхронизации откройте приложение по HTTPS (не через file://).", "error");
+        return;
+      }
+
+      const config = getSyncConfigFromUI();
+      saveSyncConfig(config);
+      configureAutoSync(config);
+
+      if (!hasSyncCredentials(config)) {
+        setSyncStatus("Заполните Gist ID, Token и имя файла.", "error");
+        return;
+      }
+
+      syncState.busy = true;
+      refs.syncNowBtn.disabled = true;
+      refs.syncNowBtn.textContent = "Синхронизация...";
+      if (!silent) {
+        setSyncStatus("Выполняется синхронизация...");
+      }
+
+      try {
+        const remoteRecords = await fetchRemoteRecords(config);
+        records = mergeRecords(records, remoteRecords);
+        ensureBaseHousingData();
+        saveRecords(false);
+        render();
+
+        await pushRecordsToRemote(config, records);
+        const timeLabel = new Date().toLocaleTimeString("ru-RU");
+        setSyncStatus(`Синхронизировано в ${timeLabel}. Записей: ${records.length}`, "ok");
+      } catch (error) {
+        setSyncStatus(`Ошибка синхронизации: ${error.message}`, "error");
+      } finally {
+        syncState.busy = false;
+        refs.syncNowBtn.disabled = false;
+        refs.syncNowBtn.textContent = "Синхронизировать";
+        if (syncState.needsResync) {
+          syncState.needsResync = false;
+          scheduleBackgroundSync(300);
+        }
+      }
+    }
+
+    function mergeRecords(localRows, remoteRows) {
+      const merged = new Map();
+      const mergedSource = [...sanitizeRecords(localRows), ...sanitizeRecords(remoteRows)];
+
+      mergedSource.forEach((row) => {
+        const key = makeRecordKey(row.address, row.apartment);
+        const existing = merged.get(key);
+        if (!existing || row.updatedAt > existing.updatedAt) {
+          merged.set(key, row);
+        }
+      });
+
+      return [...merged.values()];
+    }
+
+    function buildAuthHeaders(token) {
+      return {
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28"
+      };
+    }
+
+    async function fetchRemoteRecords(config) {
+      const response = await fetch(`https://api.github.com/gists/${encodeURIComponent(config.gistId)}`, {
+        headers: buildAuthHeaders(config.token)
+      });
+
+      if (response.status === 404) {
+        throw new Error("Gist не найден. Проверьте Gist ID.");
+      }
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("Нет доступа к Gist. Проверьте Token (scope gist).");
+      }
+      if (!response.ok) {
+        throw new Error(`GitHub API вернул статус ${response.status}`);
+      }
+
+      const gist = await response.json();
+      const files = gist && gist.files ? gist.files : {};
+      const file = files[config.fileName];
+      if (!file) return [];
+
+      let content = file.content || "";
+      if (file.truncated && file.raw_url) {
+        const rawResp = await fetch(file.raw_url, {
+          headers: buildAuthHeaders(config.token)
+        });
+        if (!rawResp.ok) {
+          throw new Error("Не удалось загрузить содержимое sync-файла.");
+        }
+        content = await rawResp.text();
+      }
+
+      if (!content.trim()) return [];
+
+      let parsed;
+      try {
+        parsed = JSON.parse(content);
+      } catch {
+        throw new Error("Файл синхронизации содержит некорректный JSON.");
+      }
+
+      const rows = Array.isArray(parsed) ? parsed : parsed.records;
+      return sanitizeRecords(rows);
+    }
+
+    async function pushRecordsToRemote(config, dataRows) {
+      const payload = {
+        files: {
+          [config.fileName]: {
+            content: JSON.stringify({
+              version: 1,
+              updatedAt: Date.now(),
+              records: sanitizeRecords(dataRows)
+            }, null, 2)
+          }
+        }
+      };
+
+      const response = await fetch(`https://api.github.com/gists/${encodeURIComponent(config.gistId)}`, {
+        method: "PATCH",
+        headers: {
+          ...buildAuthHeaders(config.token),
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("Нет прав на запись в Gist. Проверьте Token.");
+      }
+      if (response.status === 404) {
+        throw new Error("Gist для записи не найден.");
+      }
+      if (!response.ok) {
+        throw new Error(`Ошибка записи в Gist: ${response.status}`);
+      }
+    }
+
+    function render() {
+      syncOpenState();
+      const rows = getFilteredRecords();
+      const groupedByUik = groupByUik(rows);
+      const hasActiveFilter = refs.search.value.trim().length > 0 || refs.filter.value !== "all";
+      addressRowsIndex = new Map();
+
+      refs.totalCount.textContent = String(records.length);
+      refs.addressCount.textContent = String(new Set(records.map((row) => row.address)).size);
+      renderAnalysis(records, rows.length);
+      refs.cardsWrap.innerHTML = "";
+
+      if (!groupedByUik.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.innerHTML = "Нет квартир по текущему фильтру.<br>Добавьте новую запись слева.";
+        refs.cardsWrap.append(empty);
+        return;
+      }
+
+      groupedByUik.forEach((uikGroup) => {
+        const uik = document.createElement("details");
+        uik.className = "uik-group";
+        uik.dataset.uikKey = uikGroup.uik;
+        uik.open = hasActiveFilter || openUiks.has(uikGroup.uik);
+        uik.addEventListener("toggle", () => {
+          const addressGroups = uik.querySelectorAll(".address-group");
+          if (uik.open) {
+            addressGroups.forEach((group) => {
+              if (group.open) hydrateAddressApartments(group);
+            });
+          } else {
+            addressGroups.forEach((group) => {
+              clearAddressApartments(group);
+            });
+          }
+          syncOpenState();
+        });
+
+        const uikHead = document.createElement("summary");
+        uikHead.className = "uik-head";
+        uikHead.innerHTML = `
+          <div>${escapeHTML(formatUikLabel(uikGroup.uik))}</div>
+          <div class="uik-meta">
+            <span>${uikGroup.addresses.length} адресов</span>
+            <span class="uik-badge">${uikGroup.totalApartments} кв.</span>
+          </div>
+        `;
+        uik.append(uikHead);
+
+        const uikBody = document.createElement("div");
+        uikBody.className = "uik-body";
+
+        uikGroup.addresses.forEach(([address, groupRows]) => {
+          const addressKey = `${uikGroup.uik}|${normalizeAddress(address)}`;
+          addressRowsIndex.set(addressKey, groupRows);
+          const group = document.createElement("details");
+          group.className = "address-group";
+          group.dataset.addressKey = addressKey;
+          group.open = openAddresses.has(group.dataset.addressKey) || (hasActiveFilter && groupRows.length <= 60);
+          group.addEventListener("toggle", () => {
+            if (group.open) {
+              hydrateAddressApartments(group);
+            } else {
+              clearAddressApartments(group);
+            }
+            syncOpenState();
+          });
+
+          const head = document.createElement("summary");
+          head.className = "group-head";
+          head.innerHTML = `
+            <div>${escapeHTML(address)}</div>
+            <div class="group-meta">
+              <div class="group-count">${groupRows.length} кв.</div>
+            </div>
+          `;
+          group.append(head);
+
+          const apartments = document.createElement("div");
+          apartments.className = "apartments";
+          group.append(apartments);
+          if (group.open) {
+            hydrateAddressApartments(group);
+          }
+          uikBody.append(group);
+        });
+
+        uik.append(uikBody);
+        refs.cardsWrap.append(uik);
+      });
+    }
+
+    function syncOpenState() {
+      const openedUiks = new Set();
+      refs.cardsWrap.querySelectorAll(".uik-group[open]").forEach((group) => {
+        if (group.dataset.uikKey) {
+          openedUiks.add(group.dataset.uikKey);
+        }
+      });
+
+      const openedAddresses = new Set();
+      refs.cardsWrap.querySelectorAll(".address-group[open]").forEach((group) => {
+        if (group.dataset.addressKey) {
+          openedAddresses.add(group.dataset.addressKey);
+        }
+      });
+
+      openUiks = openedUiks;
+      openAddresses = openedAddresses;
+    }
+
+    function hydrateAddressApartments(group) {
+      if (!group || group.dataset.hydrated === "1") return;
+      const key = group.dataset.addressKey;
+      const rows = addressRowsIndex.get(key) || [];
+      const apartments = group.querySelector(".apartments");
+      if (!apartments) return;
+
+      const fragment = document.createDocumentFragment();
+      rows.forEach((row) => fragment.append(createApartmentCard(row)));
+      apartments.innerHTML = "";
+      apartments.appendChild(fragment);
+      group.dataset.hydrated = "1";
+    }
+
+    function clearAddressApartments(group) {
+      if (!group || group.dataset.hydrated !== "1") return;
+      const apartments = group.querySelector(".apartments");
+      if (!apartments) return;
+      apartments.innerHTML = "";
+      group.dataset.hydrated = "0";
+    }
+
+    function renderAnalysis(sourceRows, visibleCount) {
+      const totals = {};
+      Object.keys(statuses).forEach((key) => {
+        totals[key] = 0;
+      });
+      sourceRows.forEach((row) => {
+        const statusKey = statuses[row.status] ? row.status : "none";
+        totals[statusKey] += 1;
+      });
+
+      const marked = sourceRows.length - totals.none;
+      refs.analysisSummary.textContent = `Отмечено ${marked} из ${sourceRows.length} (${toPercent(marked, sourceRows.length)}%), в фильтре ${visibleCount}`;
+      refs.analysisGrid.innerHTML = "";
+
+      analysisStatuses.forEach((status) => {
+        const count = totals[status.id] || 0;
+        const percent = toPercent(count, sourceRows.length);
+        const card = document.createElement("article");
+        card.className = `analysis-item ${status.toneClass}`;
+        card.innerHTML = `
+          <div class="analysis-row">
+            <span class="analysis-label">${status.label}</span>
+            <strong class="analysis-value">${count}</strong>
+          </div>
+          <div class="analysis-bar">
+            <div class="analysis-fill" style="width: ${percent}%"></div>
+          </div>
+          <p class="analysis-percent">${percent}%</p>
+        `;
+        refs.analysisGrid.append(card);
+      });
+    }
+
+    function toPercent(part, total) {
+      if (!total) return "0";
+      return ((part / total) * 100).toFixed(1);
+    }
+
+    function createApartmentCard(row) {
+      const frag = refs.template.content.cloneNode(true);
+      const root = frag.querySelector(".apt");
+      const title = frag.querySelector(".apt-title");
+      const meta = frag.querySelector(".meta");
+      const note = frag.querySelector(".note");
+      const current = frag.querySelector(".status-current");
+      const actions = frag.querySelector(".status-grid");
+      const editBtn = frag.querySelector(".js-edit");
+      const deleteBtn = frag.querySelector(".js-delete");
+
+      title.textContent = row.apartment;
+      meta.textContent = `Обновлено: ${new Date(row.updatedAt).toLocaleString("ru-RU")}`;
+
+      if (row.note) {
+        note.textContent = row.note;
+        note.classList.remove("hidden");
+      }
+
+      editBtn.dataset.recordId = row.id;
+      deleteBtn.dataset.recordId = row.id;
+
+      const statusInfo = statuses[row.status] || statuses.none;
+      current.className = `status-current ${statusInfo.className}`;
+      current.textContent = statusInfo.label;
+
+      if (pendingFlashId === row.id) {
+        current.classList.add("flash");
+      }
+
+      statusButtons.forEach((status) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isActive = row.status === status.id;
+        btn.className = `status-btn ${status.className} ${isActive ? "active" : ""}`;
+        btn.textContent = status.label;
+        btn.title = isActive ? "Нажмите еще раз, чтобы снять статус" : "Поставить статус";
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+        btn.dataset.recordId = row.id;
+        btn.dataset.status = status.id;
+        actions.append(btn);
+      });
+
+      if (pendingFlashId === row.id) {
+        pendingFlashId = null;
+      }
+
+      return root;
+    }
+
+    function escapeHTML(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>

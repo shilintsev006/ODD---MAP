@@ -1,0 +1,19 @@
+{
+  "name": "ОДД - Статусы квартир",
+  "short_name": "ОДД",
+  "lang": "ru",
+  "start_url": "./odd.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6fbf8",
+  "theme_color": "#1d7a52",
+  "description": "Отслеживание и отметка статусов квартир",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
